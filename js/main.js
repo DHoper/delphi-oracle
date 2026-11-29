@@ -38,8 +38,8 @@ function setPhase(p) { S.phase = p; stage.dataset.phase = p; if (typeof layout =
 // 全景圖以 cover 方式鋪滿畫面，巨蟒雙眼固定在畫面寬的正中、高約 23% 處；
 // 牌位放在巨蟒下顎與畫中石桌之間，牌的大小依這段空間推算；其餘文字與封印再依牌位往下排，各尺寸都由這裡算出。
 const SCENES = {
-  portrait: { plate: "assets/sanctum/temple-portrait-plate.webp", mask: "assets/sanctum/temple-portrait-mask.png", rect: [28.451, 13.081, 38.737, 20.712], pivot: [47.819, 15.879], amp: 0.045, img: "assets/sanctum/temple-portrait.webp", body: "assets/sanctum/body-portrait.png", lids: "assets/sanctum/lids-portrait.webp", ar: 1080 / 1935, eye: [50.13, 23.98], lid: [36.13, 20.82, 27.93], chin: 31, table: 70.5, fire: [[16.3, 56.5], [84, 56.5]], fissure: [50, 64] },
-  wide: { plate: "assets/sanctum/temple-wide-plate.webp", mask: "assets/sanctum/temple-wide-mask.png", rect: [43.932, 17.708, 12.427, 17.969], pivot: [50.145, 22.005], amp: 0.055, img: "assets/sanctum/temple-wide.webp", body: "assets/sanctum/body-wide.png", lids: "assets/sanctum/lids-wide.webp", ar: 1920 / 1072, eye: [50.2, 24.22], lid: [44.66, 18.82, 11.05], chin: 29, table: 71, fire: [[39, 55.5], [60.8, 55.5]], fissure: [50, 67] }
+  portrait: { plate: "assets/sanctum/temple-portrait-plate.webp", mask: "assets/sanctum/temple-portrait-mask.png", rect: [28.451, 13.081, 38.737, 20.712], pivot: [47.819, 15.879], amp: 0.045, img: "assets/sanctum/temple-portrait.webp", body: "assets/sanctum/body-portrait.png", lids: "assets/sanctum/lids-portrait.webp", ar: 1080 / 1935, eye: [50.13, 23.98], lid: [36.13, 20.82, 27.93], eyes: [[0.237, 0.511, 0.094, 0.19], [0.766, 0.497, 0.093, 0.193]], chin: 31, table: 70.5, fire: [[16.3, 56.5], [84, 56.5]], fissure: [50, 64] },
+  wide: { plate: "assets/sanctum/temple-wide-plate.webp", mask: "assets/sanctum/temple-wide-mask.png", rect: [43.932, 17.708, 12.427, 17.969], pivot: [50.145, 22.005], amp: 0.055, img: "assets/sanctum/temple-wide.webp", body: "assets/sanctum/body-wide.png", lids: "assets/sanctum/lids-wide.webp", ar: 1920 / 1072, eye: [50.2, 24.22], lid: [44.66, 18.82, 11.05], eyes: [[0.268, 0.516, 0.108, 0.17], [0.73, 0.507, 0.098, 0.17]], chin: 29, table: 71, fire: [[39, 55.5], [60.8, 55.5]], fissure: [50, 67] }
 };
 let sceneKey = "";
 function layout() {
@@ -173,18 +173,28 @@ function whisper(text) {
 }
 // 取預兆：點一下，深處低語說出它的意思；把它拖進火盆的盆口放開，木徽章落入火中燃起，就是取了這個預兆
 // 火盆的判定範圍刻意放大：左右外擴、上緣到徽章下方、下緣到畫面底，手機上放開時大致在火的方向就算數
-function mouthRect() { const r = $("brazier").getBoundingClientRect(), hw = Math.max(r.width * 0.85, 150); return { l: r.left + r.width / 2 - hw, r: r.left + r.width / 2 + hw, t: r.top - Math.max(140, r.width * 0.75), b: innerHeight, cx: r.left + r.width / 2, cy: r.top + r.height * 0.4 }; }
-const overMouth = (x, y) => { const m = mouthRect(); return x > m.l && x < m.r && y > m.t && y < m.b; };
-// 往火的方向撥一下也算：放開前往下移動得夠快、夠遠
-const flung = o => { const n = o.trail.length; if (n < 2) return false; const a = o.trail[Math.max(0, n - 5)], z = o.trail[n - 1], dt = Math.max(16, z.t - a.t), vy = (z.y - a.y) / dt; return vy > 0.45 && z.y - o.y > 36; };
+// 另外，火盆正上方、門口透出的那一道亮光（從火一路亮到蛇的下巴底下）也算火的範圍：拋進或放進那塊光裡就算投入
+function mouthRect() {
+  const r = $("brazier").getBoundingClientRect(), hw = Math.max(r.width * 0.85, 150), cx = r.left + r.width / 2, gw = Math.max(80, r.width * 0.5);
+  return { l: cx - hw, r: cx + hw, t: r.top - Math.max(140, r.width * 0.75), b: innerHeight, cx, cy: r.top + r.height * 0.4, gl: cx - gw, gr: cx + gw, gt: r.top - innerHeight * 0.42, gb: r.top };
+}
+const overMouth = (x, y) => { const m = mouthRect(); return (x > m.l && x < m.r && y > m.t && y < m.b) || (x > m.gl && x < m.gr && y > m.gt && y < m.gb); };
+// 用拋的也算：放開前甩得夠快、夠遠，往下撥或往上拋都行（往上拋會先飛到高處，再畫弧落進火裡）；
+// 速度取最後約 80ms 的軌跡，滑鼠回報頻率高，只取幾個點會太短而測不準
+const flung = o => {
+  const n = o.trail.length; if (n < 2) return null; const z = o.trail[n - 1];
+  let i = n - 1; while (i > 0 && z.t - o.trail[i - 1].t < 80) i--; const a = o.trail[Math.max(0, i - 1)];
+  const dt = Math.max(16, z.t - a.t), vx = (z.x - a.x) / dt, vy = (z.y - a.y) / dt, v = Math.hypot(vx, vy);
+  return v > 0.5 && Math.hypot(z.x - o.x, z.y - o.y) > 36 ? { vx, vy, v } : null;
+};
 let om = null;
 $("omens").addEventListener("pointerdown", e => {
   const b = e.target.closest("button"); if (!b || S.busy || step !== 1) return;
   e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {}
-  om = { b, x: e.clientX, y: e.clientY, drag: false, trail: [{ y: e.clientY, t: e.timeStamp }] };
+  om = { b, x: e.clientX, y: e.clientY, drag: false, trail: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] };
 });
 $("omens").addEventListener("pointermove", e => {
-  if (!om) return; const dx = e.clientX - om.x, dy = e.clientY - om.y; om.trail.push({ y: e.clientY, t: e.timeStamp }); if (om.trail.length > 8) om.trail.shift();
+  if (!om) return; const dx = e.clientX - om.x, dy = e.clientY - om.y; om.trail.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); if (om.trail.length > 24) om.trail.shift();
   if (!om.drag && Math.hypot(dx, dy) > 8) { om.drag = true; om.b.classList.add("held"); audio.rustle(); }
   if (om.drag) {
     om.b.style.transform = `translate(calc(var(--x) - 50% + ${dx}px),calc(var(--y) - 50% + ${dy}px))`;
@@ -192,12 +202,21 @@ $("omens").addEventListener("pointermove", e => {
     if (hot !== askEl.classList.contains("hot")) { askEl.classList.toggle("hot", hot); fire.set({ power: hot ? 3.4 : 1.4 }); if (hot) audio.hiss(); }
   }
 });
-async function dropOmen(b) {
+async function dropOmen(b, toss = null) {
   S.busy = true; askEl.classList.remove("hot");
   const m = mouthRect(), r = b.getBoundingClientRect(), sr = stage.getBoundingClientRect();
   const dx = m.cx - (r.left + r.width / 2), dy = m.cy - (r.top + r.height / 2);
   b.classList.remove("held");
-  await b.animate([{ transform: getComputedStyle(b).transform }, { transform: `${getComputedStyle(b).transform} translate(${dx}px,${dy}px) scale(.35) rotate(40deg)`, filter: "brightness(2.6) sepia(1) saturate(4)", opacity: 0 }], { duration: D(560), easing: "cubic-bezier(.55,0,.8,.5)", fill: "forwards" }).finished;
+  const t0 = getComputedStyle(b).transform, end = { transform: `${t0} translate(${dx}px,${dy}px) scale(.35) rotate(40deg)`, filter: "brightness(2.6) sepia(1) saturate(4)", opacity: 0 };
+  if (toss && toss.vy < 0) {
+    // 往上拋：不飛高，先飄進正中央那道亮光（已在光的上方就只再揚起一點），翻轉著落進火盆
+    const y0 = r.top + r.height / 2, gy = Math.max(m.gt + r.height * 0.6, Math.min(y0 - 30, m.gb - (m.gb - m.gt) * 0.45)), ax = dx * 0.75, ay = gy - y0;
+    await b.animate([
+      { transform: t0, easing: "cubic-bezier(.2,.7,.4,1)" },
+      { transform: `${t0} translate(${ax}px,${ay}px) rotate(${toss.vx < 0 ? -160 : 160}deg) scale(.85)`, offset: 0.42, easing: "cubic-bezier(.55,0,.85,.4)" },
+      end
+    ], { duration: D(900), fill: "forwards" }).finished;
+  } else await b.animate([{ transform: t0 }, end], { duration: D(560), easing: "cubic-bezier(.55,0,.8,.5)", fill: "forwards" }).finished;
   b.style.visibility = "hidden";
   fire.set({ power: 5 }); fire.burst(m.cx - sr.left, m.cy - sr.top, 70, { up: 3.2, spread: 3.6, w: (m.r - m.l) * 0.5 }); audio.strike();
   S.topic = b.dataset.t; showTopic();
@@ -208,7 +227,7 @@ function endOm(e) {
   if (!om) return; const o = om, { b, drag } = o; om = null;
   // 點一下：浮到火上；再點一下：投進火中
   if (!drag) { if (focusedOmen !== b) focusOmen(b); else dropOmen(b); return; }
-  if (e && e.type === "pointerup" && (overMouth(e.clientX, e.clientY) || flung(o))) return dropOmen(b);
+  if (e && e.type === "pointerup") { const t = flung(o); if (t || (overMouth(e.clientX, e.clientY) && Math.hypot(e.clientX - o.x, e.clientY - o.y) > 24)) return dropOmen(b, t); }
   b.classList.remove("held"); askEl.classList.remove("hot"); fire.set({ power: 1.4 });
   b.animate([{ transform: b.style.transform }, { transform: "translate(calc(var(--x) - 50%),calc(var(--y) - 50%))" }], { duration: D(380), easing: "cubic-bezier(.3,.7,.2,1)" }); b.style.transform = "";
 }
@@ -221,7 +240,7 @@ function focusOmen(b) {
   focusedOmen = b; const p = focusPos();
   b.style.setProperty("--x", p.x + "px"); b.style.setProperty("--y", p.y + "px");
   posAnim(); b.classList.add("focused"); $("omens").classList.add("focusing"); audio.rustle(); fire.set({ power: 2.2 });
-  whisper(WHISPER[b.dataset.t] + "\n再點一下，或往下撥進火中");
+  whisper(WHISPER[b.dataset.t] + "\n再點一下，或把它拋進火中");
 }
 function unfocusOmen(quiet = false) {
   if (!focusedOmen) return; const b = focusedOmen; focusedOmen = null;

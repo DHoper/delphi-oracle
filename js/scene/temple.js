@@ -12,7 +12,7 @@ const FRAG = `precision mediump float;
 varying vec2 v;
 uniform sampler2D uScene,uLids,uPlate,uMask,uBody;
 uniform float uTime,uSlither;
-uniform vec4 uRect,uLidRect;
+uniform vec4 uRect,uLidRect,uEyeA,uEyeB;
 uniform vec2 uPivot;
 uniform float uAng,uBob,uAsp,uLid,uGlow;
 bool inside(vec2 u){return u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.;}
@@ -43,8 +43,14 @@ void main(){
       vec4 h=texture2D(uScene,q);
       vec2 lu=(q-uLidRect.xy)/uLidRect.zw;
       if(uLid>0.&&inside(lu)){vec4 l=texture2D(uLids,lu);h.rgb=mix(h.rgb,l.rgb,l.a*uLid);}
-      // 神諭降下時雙眼放光：只提亮眼睛一帶原本就亮的金色
-      if(uGlow>0.&&inside(lu)){float lum=dot(h.rgb,vec3(.3,.59,.11));h.rgb+=uGlow*smoothstep(.35,.8,lum)*vec3(1.,.72,.32)*.95;}
+      // 神諭降下時雙眼放光：只在兩顆眼睛（橢圓、邊緣柔和淡出）裡提亮原本就亮的金色，外圍再暈開一圈很淡的光；
+      // 不可套用整個眼瞼矩形——那會把整張臉的亮鱗一起提亮，矩形邊界還會切出一條硬邊（11-29 破圖）
+      if(uGlow>0.&&inside(lu)){
+        float e=min(length((lu-uEyeA.xy)/uEyeA.zw),length((lu-uEyeB.xy)/uEyeB.zw));
+        float ec=1.-smoothstep(.45,1.,e),eh=1.-smoothstep(.7,2.,e);
+        float lum=dot(h.rgb,vec3(.3,.59,.11));
+        h.rgb+=uGlow*(ec*smoothstep(.28,.75,lum)*vec3(1.,.74,.34)+eh*eh*vec3(.5,.33,.12)*.22);
+      }
       col.rgb=mix(col.rgb,h.rgb,core);
     }
   }
@@ -63,7 +69,7 @@ export function createTemple(canvas, { reduced }) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = {}; ["uScene", "uLids", "uPlate", "uMask", "uBody", "uTime", "uSlither", "uRect", "uLidRect", "uPivot", "uAng", "uBob", "uAsp", "uLid", "uGlow"].forEach(k => (U[k] = gl.getUniformLocation(pr, k)));
+  const U = {}; ["uScene", "uLids", "uPlate", "uMask", "uBody", "uTime", "uSlither", "uRect", "uLidRect", "uEyeA", "uEyeB", "uPivot", "uAng", "uBob", "uAsp", "uLid", "uGlow"].forEach(k => (U[k] = gl.getUniformLocation(pr, k)));
   const tex = [0, 1, 2, 3, 4].map(i => {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
@@ -84,13 +90,14 @@ export function createTemple(canvas, { reduced }) {
     if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
   }
   return {
-    /** s：{ img, lids, plate, mask, ar, lid:[left,top,width](%), rect:[x,y,w,h](%), pivot:[x,y](%), amp } */
+    /** s：{ img, lids, plate, mask, ar, lid:[left,top,width](%), eyes:[[cx,cy,rx,ry]×2]（眼瞼圖內的比例座標）, rect:[x,y,w,h](%), pivot:[x,y](%), amp } */
     async set(s) {
       sc = s; ready = false; canvas.classList.remove("ready");
       const [a, b, c, d] = await Promise.all([load(s.img, 0), load(s.lids, 1), load(s.plate, 2), load(s.mask, 3), s.body ? load(s.body, 4) : Promise.resolve(null)]);
       if (sc !== s || !a || !c || !d) return;
       const lw = s.lid[2] / 100, lh = b ? lw * (b.height / b.width) * s.ar : 0;
       gl.uniform4f(U.uLidRect, s.lid[0] / 100, s.lid[1] / 100, lw, lh);
+      gl.uniform4f(U.uEyeA, ...s.eyes[0]); gl.uniform4f(U.uEyeB, ...s.eyes[1]);
       gl.uniform4f(U.uRect, ...s.rect.map(x => x / 100));
       gl.uniform2f(U.uPivot, s.pivot[0] / 100, s.pivot[1] / 100);
       gl.uniform1f(U.uAsp, s.ar);

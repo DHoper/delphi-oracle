@@ -13,7 +13,7 @@ let sys = { t: 0, text: "" };
 async function systemPrompt(env) {
   if (sys.text && Date.now() - sys.t < 300e3) return sys.text;
   try {
-    const r = await fetch(new URL(PROMPT_PATH, env.SITE_URL || "https://dhoper.github.io/delphi-oracle/").href, { cf: { cacheTtl: 300 } });
+    const r = await fetch(new URL(PROMPT_PATH, env.SITE_URL || "https://tarot.protogonosstudio.com/").href, { cf: { cacheTtl: 300 } });
     const t = r.ok ? await r.text() : "";
     if (t.length > 800 && t.includes("皮媞亞")) sys = { t: Date.now(), text: t };
   } catch (_) {}

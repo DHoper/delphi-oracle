@@ -1,6 +1,6 @@
 # 叩問神諭：DeepSeek 中繼（Cloudflare Worker）
 
-- 網址：https://delphi-oracle-ai.oracle-tarot.workers.dev/（填在 `js/config.js` 的 `AI_ENDPOINT`）
+- 網址：https://delphi-oracle-ai.protogonosstudio.workers.dev/（填在 `js/config.js` 的 `AI_ENDPOINT`）
 - 模型：`deepseek-flash`（舊名 `deepseek-v4-flash` 會自動轉過來），關閉「思考」直接串流正文
 - 網站只送 `{ basis }`（解牌引擎整理的解讀依據）；系統提示在 `js/oracle-prompt.js`，網站與 Worker 共用
 - 防濫用：只接受 `ALLOWED_ORIGINS` 與 localhost 的來源；每個 IP 每分鐘 6 次；依據 JSON 上限 8000 字

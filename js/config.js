@@ -1,10 +1,10 @@
 // 網站設定
 export const CONFIG = {
   // 正式網址：分享連結、神諭圖卡上的網址都用這個（GitHub Pages）。留空時用目前網址
-  SITE_URL: "https://dhoper.github.io/delphi-oracle/",
+  SITE_URL: "https://tarot.protogonosstudio.com/",
   // DeepSeek 中繼站網址（Cloudflare Worker，見 worker/README.md）。
   // 留空時：在 Claude 預覽中改用 Claude；在 GitHub Pages 上則不顯示「叩問神諭」。
-  AI_ENDPOINT: "https://delphi-oracle-ai.oracle-tarot.workers.dev/",
+  AI_ENDPOINT: "https://delphi-oracle-ai.protogonosstudio.workers.dev/",
   // 正式牌面圖：assets/cards/major/NN.webp（正位，金框）與 NN-r.webp（逆位，黑框）。22 張大牌已全部完成（11-27）
   // true＝全部都有；也可以寫成牌號陣列，只列有圖的牌
   CARD_ART: true,

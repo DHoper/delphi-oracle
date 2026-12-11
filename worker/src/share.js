@@ -10,7 +10,7 @@ const TTL = 60 * 60 * 24 * 365; // 一年
 const twDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
 export async function handleShare(req, env, url, cors, json) {
-  const site = env.SITE_URL || "https://dhoper.github.io/delphi-oracle/";
+  const site = env.SITE_URL || "https://tarot.protogonosstudio.com/";
   // 建立分享
   if (req.method === "POST" && url.pathname === "/share") {
     if (cors["Access-Control-Allow-Origin"] !== req.headers.get("Origin")) return json({ error: "origin_not_allowed" }, 403, cors);

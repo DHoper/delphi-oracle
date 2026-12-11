@@ -1,6 +1,7 @@
 name = "delphi-oracle-ai"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
+account_id = "fbcf31a8bd216b9cc397d7fc462655a6"
 
 # 提示詞 ai/oracle-system.txt 以文字模組打包
 [[rules]]
@@ -10,7 +11,7 @@ fallthrough = true
 
 [vars]
 # 允許呼叫的網站來源（逗號分隔）；localhost 一律放行，方便本機測試
-ALLOWED_ORIGINS = "https://dhoper.github.io,https://d3dn3wq8e4a1ju.cloudfront.net"
+ALLOWED_ORIGINS = "https://tarot.protogonosstudio.com,https://dhoper.github.io,https://d3dn3wq8e4a1ju.cloudfront.net"
 MODEL = "deepseek-flash"
 # 每日上限（台灣時間午夜重置）：不限個人次數，全站每天一共幾次（需求方 11-27 定 200）
 DAILY_TOTAL = "200"
@@ -18,7 +19,7 @@ DAILY_TOTAL = "200"
 QUESTION_MAX = "60"
 # 分享：每日最多建立幾則分享連結；分享頁轉回的網站網址
 DAILY_SHARE = "400"
-SITE_URL = "https://dhoper.github.io/delphi-oracle/"
+SITE_URL = "https://tarot.protogonosstudio.com/"
 
 # 每個 IP 每 60 秒最多 6 次（防連點、防腳本）
 [[ratelimits]]
@@ -29,6 +30,6 @@ simple = { limit = 6, period = 60 }
 # 每日次數計數（鍵：日期＋全站），兩天後自動過期
 [[kv_namespaces]]
 binding = "QUOTA"
-id = "ffd986b626a94aba97534849c86a715c"
+id = "a4fbbc1930b04a829a9f4468be00e685"
 
 # 金鑰不寫在這裡：npx wrangler secret put DEEPSEEK_API_KEY

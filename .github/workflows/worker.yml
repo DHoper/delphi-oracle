@@ -1,0 +1,37 @@
+# AI 後端（worker/）有改動就自動部署到 Cloudflare，不需要自己的電腦。
+# 需要先在 GitHub 的 Settings → Secrets and variables → Actions → Secrets 新增 CLOUDFLARE_API_TOKEN
+# （Cloudflare 的「Edit Cloudflare Workers」API 權杖）。沒設定時這個流程只提醒、不部署。
+# DeepSeek 金鑰已經存在 Cloudflare，部署不會動到它。
+name: worker
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', 'js/oracle-prompt.js', 'ai/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 部署到 Cloudflare
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::還沒設定 CLOUDFLARE_API_TOKEN，略過部署。"
+            exit 0
+          fi
+          # 帳號 ID 選填：權杖能存取多個帳號時才需要
+          if [ -n "$ACCOUNT_ID" ]; then export CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID"; fi
+          npx --yes wrangler@4 deploy

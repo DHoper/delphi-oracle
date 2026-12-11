@@ -10,7 +10,7 @@ fallthrough = true
 
 [vars]
 # 允許呼叫的網站來源（逗號分隔）；localhost 一律放行，方便本機測試
-ALLOWED_ORIGINS = "https://dhoper.github.io"
+ALLOWED_ORIGINS = "https://dhoper.github.io,https://d3dn3wq8e4a1ju.cloudfront.net"
 MODEL = "deepseek-flash"
 # 每日上限（台灣時間午夜重置）：不限個人次數，全站每天一共幾次（需求方 11-27 定 200）
 DAILY_TOTAL = "200"

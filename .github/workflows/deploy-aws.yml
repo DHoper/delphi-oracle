@@ -1,0 +1,47 @@
+# 推上 main 就把網站發布到 AWS：檔案放 S3（倉庫），由 CloudFront（對外的 HTTPS 網址）提供給訪客。
+# 不需要任何 AWS 金鑰：每次部署時，GitHub 用 OIDC 向 AWS 換一張 1 小時有效的臨時通行證。
+# 原本的 GitHub Pages 不受影響，兩邊同時運作，直到改用自己的網域。
+name: 部署到 AWS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # 讓 GitHub 簽發身分證明，交給 AWS 檢查
+  contents: read
+
+concurrency:
+  group: aws-deploy
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: ap-northeast-1
+  AWS_ROLE: arn:aws:iam::305366321097:role/github-actions-deploy
+  BUCKET: dhoper-delphi-oracle-web
+  DISTRIBUTION_ID: E2ID19AF9MIGB6
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取得 AWS 臨時通行證
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 上傳到 S3
+        run: |
+          # 不上傳的東西：git 設定、AI 後端、工具腳本、文件
+          SKIP=(--exclude ".git*" --exclude "worker/*" --exclude "tools/*" --exclude "*.md" --exclude "_headers" --exclude ".nojekyll")
+          # 圖片、JS、CSS：瀏覽器可以快取 1 小時
+          aws s3 sync . "s3://$BUCKET" --delete --exclude "*.html" "${SKIP[@]}" --cache-control "public, max-age=3600"
+          # HTML：每次都確認有沒有新版，改版後訪客馬上看到
+          aws s3 sync . "s3://$BUCKET" --delete --exclude "*" --include "*.html" "${SKIP[@]}" --cache-control "no-cache"
+
+      - name: 清除 CloudFront 快取
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"

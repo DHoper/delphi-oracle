@@ -1,3 +1,4 @@
+# 推到 main 時由 GitHub Actions 自動部署（.github/workflows/worker.yml，使用 repo secret CLOUDFLARE_API_TOKEN）
 name = "delphi-oracle-ai"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
